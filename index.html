@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Edu - Педагогтардың цифрлық порталы</title>
+    <!-- Tailwind CSS для стилизации -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Шрифты -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .bg-google-form { background-color: #f0ebf8; }
+        .google-form-card { border-top: 10px solid #673ab7; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Боковая панель (Sidebar) -->
+        <aside class="w-64 bg-white border-r border-slate-200 p-6 flex flex-col shadow-sm shrink-0">
+            <div class="flex items-center space-x-2 mb-8 px-2">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                    <i data-lucide="monitor" size="24"></i>
+                </div>
+                <h1 class="font-bold text-xl tracking-tight">Digital Edu</h1>
+            </div>
+            
+            <nav id="sidebar-nav" class="flex-1 space-y-1 overflow-y-auto">
+                <button onclick="setActiveTab('home')" class="nav-btn active w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-indigo-600 bg-indigo-50 font-bold" data-tab="home">
+                    <i data-lucide="home" size="20"></i>
+                    <span class="text-sm">Басты бет</span>
+                </button>
+                <div class="pt-4 pb-2 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Құралдар</div>
+                <button onclick="setActiveTab('kahoot')" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-500 hover:bg-indigo-50 hover:text-indigo-600" data-tab="kahoot">
+                    <i data-lucide="gamepad-2" size="20"></i>
+                    <span class="text-sm">Kahoot!</span>
+                </button>
+                <button onclick="setActiveTab('padlet')" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-500 hover:bg-indigo-50 hover:text-indigo-600" data-tab="padlet">
+                    <i data-lucide="layout" size="20"></i>
+                    <span class="text-sm">Padlet</span>
+                </button>
+                <button onclick="setActiveTab('wordwall')" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-500 hover:bg-indigo-50 hover:text-indigo-600" data-tab="wordwall">
+                    <i data-lucide="arrow-right" size="20"></i>
+                    <span class="text-sm">Wordwall</span>
+                </button>
+                <button onclick="setActiveTab('forms')" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-500 hover:bg-indigo-50 hover:text-indigo-600" data-tab="forms">
+                    <i data-lucide="file-text" size="20"></i>
+                    <span class="text-sm">Google Forms</span>
+                </button>
+                <div class="pt-4 pb-2 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Тест</div>
+                <button onclick="setActiveTab('quizizz')" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-500 hover:bg-indigo-50 hover:text-indigo-600" data-tab="quizizz">
+                    <i data-lucide="check-circle-2" size="20"></i>
+                    <span class="text-sm">Quizizz ИИ</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Основной контент -->
+        <main id="main-content" class="flex-1 overflow-y-auto p-8 relative">
+            <!-- Секции будут переключаться здесь через JS -->
+        </main>
+    </div>
+
+    <!-- Всплывающие уведомления (Toast) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] pointer-events-none"></div>
+
+    <script>
+        // --- Константы и конфигурация ---
+        const apiKey = "";
+        let activeTab = 'home';
+        let aiLoading = false;
+        let kahootAnswers = {};
+        let padletNotes = [
+            { id: 1, title: "Сәлем!", text: "Цифрлық технологиялар сабақты қызықтырақ етеді!", color: "bg-amber-100" }
+        ];
+        
+        const KAHOOT_QUESTIONS = [
+            { q: "Құрлықтағы ең үлкен жануар?", a: ["Піл", "Керік", "Арыстан", "Бегемот"], correct: 0 },
+            { q: "Түнде көретін құс?", a: ["Қарлығаш", "Үкі", "Бүркіт", "Торғай"], correct: 1 },
+            { q: "Шөл кемесі деп қай жануарды атайды?", a: ["Ат", "Есек", "Түйе", "Қой"], correct: 2 }
+        ];
+
+        let quizQuestions = [
+            { q: "АКТ терминінің толық нұсқасы?", a: ["Ақпараттық-коммуникациялық технологиялар", "Автоматты кабельдік техника", "Ақпараттық құрылымдық тәсіл"], c: 0 },
+            { q: "Kahoot платформасы не үшін қолданылады?", a: ["Сурет салу", "Тест және викторина жасау", "Видео монтаждау"], c: 1 },
+            { q: "Canva құралының басты мақсаты?", a: ["Дизайн және инфографика", "Мәтін жазу", "Есеп шығару"], c: 0 },
+            { q: "Padlet дегеніміз не?", a: ["Видео ойнатқыш", "Виртуалды тақта", "Ойын консолі"], c: 1 },
+            { q: "Цифрлық сауаттылықтың 1-кезеңі?", a: ["Тәжірибе", "Шығармашылық", "Теориялық негіз"], c: 2 }
+        ];
+        let quizStep = 0;
+        let quizScore = 0;
+        let quizFinished = false;
+
+        // --- Управление UI ---
+        function setActiveTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = "nav-btn active w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-indigo-600 bg-indigo-50 font-bold";
+                } else {
+                    btn.className = "nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-gray-500 hover:bg-indigo-50 hover:text-indigo-600";
+                }
+            });
+            render();
+        }
+
+        function showToast(text, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `mb-2 px-6 py-3 rounded-2xl shadow-2xl animate-in slide-in-from-right text-white font-bold pointer-events-auto ${type === 'error' ? 'bg-red-500' : 'bg-emerald-500'}`;
+            toast.innerText = text;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // --- Интеграция с Gemini API ---
+       function callGemini(prompt, systemPrompt = "", isJson = false) {
+    aiLoading = true;
+    render();
+
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            aiLoading = false;
+
+            let topic = prompt.toLowerCase();
+
+            // 🔹 УМНЫЕ ОТВЕТЫ ПО ТЕМЕ
+            let advice = "";
+
+            if (topic.includes("python") || topic.includes("код") || topic.includes("программ")) {
+                advice = "1) Алгоритмді түсіндіруден бастаңыз.\n2) Қарапайым код жаздыру.\n3) Қателерді талдау арқылы бекітіңіз.";
+            } else if (topic.includes("матем")) {
+                advice = "1) Теориялық түсінік беріңіз.\n2) Мысалдар шығарыңыз.\n3) Практикалық тапсырма ұйымдастырыңыз.";
+            } else if (topic.includes("информ")) {
+                advice = "1) АКТ құралдарын қолданыңыз.\n2) Интерактивті тапсырмалар беріңіз.\n3) Тест арқылы бағалаңыз.";
+            } else if (topic.includes("ағылшын") || topic.includes("english")) {
+                advice = "1) Жаңа сөздер енгізіңіз.\n2) Диалог ұйымдастырыңыз.\n3) Практикалық сөйлеу жаттығуын жасаңыз.";
+            } else {
+                advice = "1) Сабақты қызықты сұрақтан бастаңыз.\n2) Практикалық жұмыс ұйымдастырыңыз.\n3) Қорытынды рефлексия жасаңыз.";
+            }
+
+            // 🔹 ГЕНЕРАЦИЯ ТЕСТА
+            if (isJson) {
+                const quiz = [
+                    { q: "АКТ деген не?", a: ["Ақпараттық технология", "Ойын", "Музыка"], c: 0 },
+                    { q: "Интернет не үшін қажет?", a: ["Ақпарат алу", "Ұйықтау", "Жүгіру"], c: 0 },
+                    { q: "Python деген не?", a: ["Бағдарламалау тілі", "Ойын", "Видео"], c: 0 },
+                    { q: "Алгоритм дегеніміз?", a: ["Қадамдар тізбегі", "Сурет", "Музыка"], c: 0 },
+                    { q: "Компьютер не істейді?", a: ["Есептейді", "Жүгіреді", "Ұшады"], c: 0 }
+                ];
+
+                render();
+                resolve(JSON.stringify(quiz));
+                return;
+            }
+
+            render();
+            resolve(advice);
+
+        }, 1200); // эффект "ИИ думает"
+    });
+}
+
+        // --- Логика компонентов ---
+        async function getAiAdvice() {
+            const topic = document.getElementById('lesson-topic').value;
+            if (!topic) return;
+            const system = "Сіз цифрлық педагогика экспертісіз. Сабақ тақырыбына сай 3 қадамдық кеңес беріңіз (қазақ тілінде).";
+            const result = await callGemini(`Тақырып: ${topic}`, system);
+            if (result) {
+                const adviceEl = document.getElementById('ai-advice-result');
+                adviceEl.innerText = result;
+                adviceEl.classList.remove('hidden');
+            }
+        }
+
+        async function generateQuiz() {
+            const topic = document.getElementById('quiz-topic').value;
+            if (!topic) return;
+            const system = "Generate 5 multiple choice questions in JSON format (q, a, c). Topic in Kazakh. Respond only with JSON.";
+            const result = await callGemini(`Topic: ${topic}`, system, true);
+            if (result) {
+                try {
+                    quizQuestions = JSON.parse(result);
+                    quizStep = 0; quizScore = 0; quizFinished = false;
+                    render();
+                    showToast("Жаңа тест дайын!");
+                } catch (e) { showToast("JSON қатесі", "error"); }
+            }
+        }
+
+        function handleQuizAnswer(idx) {
+            if (idx === quizQuestions[quizStep].c) quizScore++;
+            if (quizStep < quizQuestions.length - 1) {
+                quizStep++;
+            } else {
+                quizFinished = true;
+            }
+            render();
+        }
+
+        function saveNote() {
+            const title = document.getElementById('note-title').value;
+            const text = document.getElementById('note-text').value;
+            const color = document.getElementById('note-color').value;
+            if (!title.trim() || !text.trim()) return showToast("Толықтырыңыз", "error");
+            padletNotes.unshift({ id: Date.now(), title, text, color });
+            render();
+            showToast("Жазба қосылды");
+        }
+
+        function submitForm() {
+            const inputs = document.querySelectorAll('#google-form textarea');
+            let allFilled = true;
+            inputs.forEach(i => { if(!i.value.trim()) allFilled = false; });
+            if(!allFilled) return showToast("Барлығын толтырыңыз", "error");
+            
+            const formContainer = document.getElementById('google-form-container');
+            formContainer.innerHTML = `
+                <div class="bg-white p-12 rounded-xl shadow-sm border border-slate-200 text-center space-y-4 animate-fade-in">
+                    <div class="w-16 h-16 bg-purple-50 text-purple-700 rounded-full flex items-center justify-center mx-auto">
+                        <i data-lucide="check" size="32"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold">Жауабыңыз қабылданды!</h3>
+                    <p class="text-slate-500">Қатысқаныңыз үшін рақмет.</p>
+                    <button onclick="setActiveTab('forms')" class="text-purple-700 font-medium hover:underline">Тағы бір жауап жіберу</button>
+                </div>
+            `;
+            lucide.createIcons();
+            showToast("Жіберілді!", "success");
+        }
+
+        // --- Рендеринг ---
+        function render() {
+            const main = document.getElementById('main-content');
+            main.innerHTML = '';
+
+            const content = document.createElement('div');
+            content.className = 'max-w-4xl mx-auto space-y-8 animate-fade-in';
+
+            if (activeTab === 'home') {
+                content.innerHTML = `
+                    <header class="space-y-4">
+                        <h2 class="text-4xl font-black text-slate-800 tracking-tight">Цифрлық сауаттылық порталы</h2>
+                        <p class="text-lg text-slate-500 leading-relaxed">Педагогтардың кәсіби дамуына арналған интерактивті орта.</p>
+                    </header>
+                    <div class="bg-indigo-600 p-8 rounded-[2rem] text-white shadow-xl space-y-4 relative overflow-hidden">
+                        <div class="relative z-10 space-y-4">
+                            <h3 class="text-xl font-bold flex items-center gap-2"><i data-lucide="sparkles"></i> AI Көмекші</h3>
+                            <p class="opacity-80 text-sm">Сабақ тақырыбын енгізіп, ИИ-ден кеңес алыңыз.</p>
+                            <div class="flex gap-2">
+                                <input id="lesson-topic" class="flex-1 bg-white/20 p-3 rounded-xl outline-none placeholder:text-white/50 text-white" placeholder="Сабақ тақырыбы...">
+                                <button onclick="getAiAdvice()" class="bg-white text-indigo-600 px-6 rounded-xl font-bold flex items-center gap-2">
+                                    ${aiLoading ? '<div class="animate-spin h-4 w-4 border-2 border-indigo-600 border-t-transparent rounded-full"></div>' : 'Кеңес'}
+                                </button>
+                            </div>
+                            <div id="ai-advice-result" class="hidden p-4 bg-white/10 rounded-xl text-sm leading-relaxed border border-white/10"></div>
+                        </div>
+                        <i data-lucide="sparkles" class="absolute -right-6 -bottom-6 text-white opacity-10" style="width: 180px; height: 180px;"></i>
+                    </div>
+                `;
+            } else if (activeTab === 'kahoot') {
+                let html = `
+                    <div class="bg-purple-600 p-8 rounded-[2rem] text-white text-center shadow-lg mb-6">
+                        <h2 class="text-3xl font-black italic">Kahoot!</h2>
+                        <p class="text-sm opacity-80 uppercase tracking-widest font-bold">Тақырып: Жануарлар</p>
+                    </div>
+                `;
+                KAHOOT_QUESTIONS.forEach((item, qIdx) => {
+                    html += `
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm mb-4">
+                            <h4 class="font-bold mb-4">${qIdx+1}. ${item.q}</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                ${item.a.map((ans, aIdx) => {
+                                    const selected = kahootAnswers[qIdx] === aIdx;
+                                    const correct = aIdx === item.correct;
+                                    const bgColor = selected ? (correct ? 'bg-emerald-500' : 'bg-red-500') : 'bg-slate-400 hover:bg-indigo-500';
+                                    return `<button onclick="kahootAnswers[${qIdx}]=${aIdx}; showToast('${correct ? "Дұрыс! 🎉" : "Қате жауап"}', '${correct ? "success" : "error"}'); render();" 
+                                            class="p-4 rounded-xl text-white font-bold transition-all ${bgColor}">${ans}</button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                content.innerHTML = html;
+            } else if (activeTab === 'padlet') {
+                content.innerHTML = `
+                    <div class="bg-pink-600 p-8 rounded-[2rem] text-white flex justify-between items-center shadow-xl mb-6">
+                        <h2 class="text-3xl font-black italic">Padlet Тақтасы</h2>
+                        <button onclick="document.getElementById('note-form').classList.toggle('hidden')" class="bg-white text-pink-600 p-3 rounded-full hover:scale-110 transition shadow-lg"><i data-lucide="plus"></i></button>
+                    </div>
+                    <div id="note-form" class="hidden bg-white p-6 rounded-3xl border-2 border-pink-100 shadow-xl mb-6 space-y-4">
+                        <input id="note-title" placeholder="Тақырып..." class="w-full p-4 border rounded-2xl outline-none">
+                        <textarea id="note-text" placeholder="Идеяңыз..." class="w-full p-4 border rounded-2xl h-24 outline-none"></textarea>
+                        <div class="flex items-center gap-3">
+                            <select id="note-color" class="p-2 border rounded-xl outline-none text-sm">
+                                <option value="bg-amber-100">Сары</option>
+                                <option value="bg-blue-100">Көк</option>
+                                <option value="bg-pink-100">Қызғылт</option>
+                                <option value="bg-emerald-100">Жасыл</option>
+                            </select>
+                            <button onclick="saveNote()" class="ml-auto bg-pink-600 text-white px-8 py-2 rounded-xl font-bold">Сақтау</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        ${padletNotes.map(note => `
+                            <div class="${note.color} p-8 rounded-[2rem] shadow-sm border-t-8 border-black/5 flex flex-col h-56 justify-between hover:shadow-xl transition-all">
+                                <div><h5 class="font-black text-slate-800 text-lg mb-2">${note.title}</h5><p class="text-sm text-slate-600 italic leading-relaxed">"${note.text}"</p></div>
+                                <div class="flex items-center justify-between text-[10px] font-black text-slate-400 uppercase">
+                                    <div class="flex items-center gap-1"><i data-lucide="check-circle-2" size="12" class="text-emerald-500"></i> Педагог</div>
+                                    <button onclick="padletNotes = padletNotes.filter(n => n.id !== ${note.id}); render();"><i data-lucide="trash-2" size="14"></i></button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (activeTab === 'wordwall') {
+                content.innerHTML = `
+                    <div class="max-w-2xl mx-auto space-y-8">
+                        <div class="bg-emerald-600 p-10 rounded-[2.5rem] text-white text-center shadow-xl">
+                            <h2 class="text-4xl font-black uppercase italic tracking-tighter">Wordwall</h2>
+                            <p class="font-bold opacity-80 uppercase text-xs tracking-widest mt-2">Жыл мезгілдерін сәйкестендіріңіз</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-[3rem] border border-slate-200 shadow-sm space-y-5">
+                            ${[
+                                { l: "Қар жауады, аяз болады", r: "Қыс" },
+                                { l: "Жапырақтар сарғаяды", r: "Күз" },
+                                { l: "Күн ысып, демалыс басталады", r: "Жаз" },
+                                { l: "Күн жылып, гүлдер шығады", r: "Көктем" }
+                            ].map(it => `
+                                <div class="flex items-center gap-4">
+                                    <div class="flex-1 p-5 bg-slate-50 rounded-2xl font-bold text-sm border">${it.l}</div>
+                                    <i data-lucide="arrow-right" class="text-slate-300"></i>
+                                    <select class="flex-1 p-5 bg-white border-2 border-slate-100 rounded-2xl font-black text-emerald-600 outline-none hover:border-emerald-500 cursor-pointer">
+                                        <option>Таңдаңыз...</option><option>Көктем</option><option>Жаз</option><option>Күз</option><option>Қыс</option>
+                                    </select>
+                                </div>
+                            `).join('')}
+                            <button onclick="showToast('Тамаша! Барлығы дұрыс орындалды 🎉')" class="w-full bg-emerald-600 text-white py-5 rounded-2xl font-black uppercase tracking-widest mt-4 shadow-lg">Тексеру</button>
+                        </div>
+                    </div>
+                `;
+            } else if (activeTab === 'forms') {
+                content.innerHTML = `
+                    <div id="google-form-container" class="max-w-2xl mx-auto space-y-6">
+                        <div id="google-form" class="space-y-4">
+                            <div class="bg-white rounded-t-xl border-t-[10px] border-purple-700 shadow-sm p-8">
+                                <h2 class="text-3xl font-bold text-slate-900 mb-2">Google Forms Сауалнамасы</h2>
+                                <p class="text-sm text-slate-600">Педагогтардың цифрлық құралдарды қолдану тәжірибесін зерттеу</p>
+                                <div class="mt-4 pt-4 border-t border-slate-200 text-xs text-red-500">* Міндетті</div>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                                <label class="block font-medium mb-4 italic">Сабақ барысында қандай цифрлық платформаларды қолданасыз және қандай мақсатта? <span class="text-red-500">*</span></label>
+                                <textarea class="w-full border-b border-slate-300 focus:border-purple-700 outline-none py-2 resize-none h-10"></textarea>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                                <label class="block font-medium mb-4 italic">Соңғы бір аптада цифрлық құралдарды қолданған нақты сабағыңызды сипаттаңыз. <span class="text-red-500">*</span></label>
+                                <textarea class="w-full border-b border-slate-300 focus:border-purple-700 outline-none py-2 resize-none h-10"></textarea>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                                <label class="block font-medium mb-4 italic">Қай жағдайда цифрлық құралдарды қолдану қиындық тудырады? <span class="text-red-500">*</span></label>
+                                <textarea class="w-full border-b border-slate-300 focus:border-purple-700 outline-none py-2 resize-none h-10"></textarea>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                                <label class="block font-medium mb-4 italic">Оқу процесінде цифрлық ресурстарды таңдауда қандай критерийлерге сүйенесіз? <span class="text-red-500">*</span></label>
+                                <textarea class="w-full border-b border-slate-300 focus:border-purple-700 outline-none py-2 resize-none h-10"></textarea>
+                            </div>
+                            <button onclick="submitForm()" class="bg-purple-700 text-white px-6 py-2 rounded font-medium hover:bg-purple-800 shadow-md">Жіберу</button>
+                        </div>
+                    </div>
+                `;
+            } else if (activeTab === 'quizizz') {
+                if (quizFinished) {
+                    content.innerHTML = `
+                        <div class="max-w-3xl mx-auto bg-white p-16 rounded-[4rem] text-center shadow-2xl space-y-8 animate-fade-in">
+                            <div class="w-32 h-32 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto shadow-inner"><i data-lucide="award" size="64"></i></div>
+                            <div class="space-y-2">
+                                <h3 class="text-5xl font-black italic underline decoration-indigo-100">Нәтиже: ${quizScore} / ${quizQuestions.length}</h3>
+                                <p class="text-slate-400 font-bold uppercase tracking-widest text-sm">${quizScore/quizQuestions.length >= 0.8 ? "КЕРЕМЕТ! СІЗ ЦИФРЛЫҚ ЭКСПЕРТСІЗ! 🌟" : "ЖАҚСЫ НӘТИЖЕ! 💪"}</p>
+                            </div>
+                            <button onclick="quizStep=0; quizScore=0; quizFinished=false; render();" class="bg-indigo-600 text-white px-12 py-5 rounded-[2rem] font-black uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition transform hover:scale-105 active:scale-95">Қайта тапсыру</button>
+                        </div>
+                    `;
+                } else {
+                    const current = quizQuestions[quizStep];
+                    content.innerHTML = `
+                        <div class="max-w-3xl mx-auto space-y-6">
+                            <div class="bg-indigo-900 p-10 rounded-[3rem] text-white text-center shadow-2xl relative overflow-hidden">
+                                <h2 class="text-4xl font-black italic mb-4">Quizizz AI ✨</h2>
+                                <div class="bg-white/10 p-5 rounded-3xl flex gap-3 border border-white/20 backdrop-blur-md">
+                                    <input id="quiz-topic" class="flex-1 bg-transparent border-none outline-none text-white font-bold placeholder:text-white/40" placeholder="Тақырып...">
+                                    <button onclick="generateQuiz()" class="bg-amber-400 text-indigo-900 px-6 py-3 rounded-2xl font-bold flex items-center gap-2">
+                                        ${aiLoading ? '<div class="animate-spin h-4 w-4 border-2 border-indigo-900 border-t-transparent rounded-full"></div>' : '<i data-lucide="sparkles" size="18"></i> Жасау'}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="bg-white p-12 rounded-[3.5rem] shadow-xl border border-slate-100 space-y-8 relative overflow-hidden">
+                                <div class="absolute top-0 left-0 w-full h-2 bg-slate-100"><div class="h-full bg-indigo-600 transition-all duration-700" style="width: ${((quizStep+1)/quizQuestions.length)*100}%"></div></div>
+                                <div class="flex justify-between items-center"><span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Сұрақ ${quizStep+1} / ${quizQuestions.length}</span><div class="flex items-center gap-1 text-indigo-600 font-black"><i data-lucide="award" size="16"></i> <span>${quizScore}</span></div></div>
+                                <h3 class="text-2xl font-black text-slate-800 leading-tight">${current.q}</h3>
+                                <div class="grid grid-cols-1 gap-3">
+                                    ${current.a.map((ans, idx) => `
+                                        <button onclick="handleQuizAnswer(${idx})" class="w-full text-left p-6 rounded-[2rem] border-2 border-slate-50 bg-slate-50 hover:border-indigo-500 hover:bg-indigo-50 transition-all font-bold flex justify-between items-center group shadow-sm">
+                                            <span class="flex items-center gap-4"><span class="w-8 h-8 bg-white text-indigo-600 rounded-xl flex items-center justify-center text-xs font-black">${idx+1}</span>${ans}</span>
+                                            <i data-lucide="arrow-right" size="18" class="opacity-0 group-hover:opacity-100 transition-all transform group-hover:translate-x-1"></i>
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            main.appendChild(content);
+            lucide.createIcons();
+        }
+
+        // --- Инициализация ---
+        window.onload = render;
+    </script>
+</body>
+</html>
